@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import book_card, pagination, empty with context %}
+{% block title %}Books{% endblock %}
+{% block page_title %}Books{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>{{ 'Archived books' if view == 'archived' else 'Book catalogue' }}</h2><p>{{ pager.total }} book{{ 's' if pager.total != 1 }} found</p></div>
+  <div class="page-actions">
+    {% if current_user['role'] == 'admin' %}
+      <a href="{{ url_for('books', view='' if view == 'archived' else 'archived') }}" class="btn btn-outline">{{ icon('archive', 16) }} {{ 'Active books' if view == 'archived' else 'Archived' }}</a>
+      <a href="{{ url_for('add_book') }}" class="btn btn-primary">{{ icon('plus', 16) }} Add book</a>
+    {% endif %}
+  </div>
+</div>
+
+<form class="filters" method="get" action="{{ url_for('books') }}" data-autosubmit-form data-no-loading>
+  {% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+  <div class="field grow">
+    <label for="q">Search</label>
+    <div class="input-wrap">{{ icon('search', 16) }}<input id="q" class="form-control" name="q" value="{{ q }}" placeholder="Title, author, category or ISBN"></div>
+  </div>
+  <div class="field">
+    <label for="category">Category</label>
+    <select id="category" class="form-control" name="category" data-autosubmit>
+      <option value="">All categories</option>
+      {% for c in categories %}<option value="{{ c }}" {{ 'selected' if c == category }}>{{ c }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="availability">Availability</label>
+    <select id="availability" class="form-control" name="availability" data-autosubmit>
+      <option value="">Any</option>
+      <option value="available" {{ 'selected' if availability == 'available' }}>Available now</option>
+      <option value="unavailable" {{ 'selected' if availability == 'unavailable' }}>All issued</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="sort">Sort by</label>
+    <select id="sort" class="form-control" name="sort" data-autosubmit>
+      {% for key, (label, _) in BOOK_SORTS.items() %}<option value="{{ key }}" {{ 'selected' if key == sort }}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="flex gap-1">
+    <button type="submit" class="btn btn-primary">{{ icon('filter', 15) }} Apply</button>
+    {% if q or category or availability or sort != 'title' %}<a class="btn btn-ghost" href="{{ url_for('books', view=view or None) }}">Reset</a>{% endif %}
+  </div>
+</form>
+
+{% if books %}
+  <div class="books-grid">{% for b in books %}{{ book_card(b) }}{% endfor %}</div>
+  {{ pagination(pager) }}
+{% else %}
+  <div class="card card-pad">
+  {% call empty('search', 'No books found', 'Try a different search or clear the filters.') %}
+    <a href="{{ url_for('books') }}" class="btn btn-primary btn-sm">Clear filters</a>{% endcall %}
+  </div>
+{% endif %}
+{% endblock %}

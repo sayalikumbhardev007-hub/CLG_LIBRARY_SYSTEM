@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import cover, stars, availability, book_card, post_button with context %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block page_title %}Book details{% endblock %}
+
+{% block content %}
+<div class="mb-2"><a href="{{ url_for('books') }}" class="btn btn-ghost btn-sm">{{ icon('chevron-left', 16) }} Back to books</a></div>
+
+<div class="detail">
+  <aside class="detail-side">
+    {{ cover(book.id, book.title, book.author, book.cover_url) }}
+    {% if current_user['role'] == 'admin' %}
+    <div class="stack mt-2" style="display:grid;gap:10px">
+      <a href="{{ url_for('edit_book', book_id=book.id) }}" class="btn btn-primary btn-block">{{ icon('edit', 16) }} Edit book</a>
+      {% if book.archived %}
+        {{ post_button(url_for('restore_book', book_id=book.id), 'Restore to catalogue', 'btn btn-success btn-block', icon_name='refresh') }}
+      {% else %}
+        <a href="{{ url_for('issue_book', book_id=book.id) }}" class="btn btn-outline btn-block">{{ icon('send', 16) }} Issue to member</a>
+        {{ post_button(url_for('delete_book', book_id=book.id), 'Delete / archive', 'btn btn-danger btn-block', 'Delete this book? If it has borrowing history it will be archived instead.', 'trash', 'Delete') }}
+      {% endif %}
+    </div>
+    {% endif %}
+  </aside>
+
+  <div>
+    <div class="flex gap-1 wrap center mb-2">
+      <span class="category-tag">{{ book.category }}</span>
+      {% if book.archived %}<span class="badge badge-muted">Archived</span>{% endif %}
+      {{ availability(book) }}
+    </div>
+    <h2>{{ book.title }}</h2>
+    <p class="muted">by {{ book.author }}</p>
+    <div class="flex gap-1 center mt-1">
+      {{ stars(book.avg_rating) }}
+      <span class="small muted">{{ book.avg_rating if book.review_count else 'No ratings yet' }}{% if book.review_count %} · {{ book.review_count }} review{{ 's' if book.review_count != 1 }}{% endif %}</span>
+    </div>
+
+    <div class="info-list">
+      <div class="info-item"><span>Total copies</span><strong>{{ book.total_copies }}</strong></div>
+      <div class="info-item"><span>On shelf</span><strong>{{ book.free_copies }}</strong></div>
+      <div class="info-item"><span>Borrowed so far</span><strong>{{ book.loans_count }}×</strong></div>
+      {% if book.isbn %}<div class="info-item"><span>ISBN</span><strong style="font-size:.9rem">{{ book.isbn }}</strong></div>{% endif %}
+      {% if book.publisher %}<div class="info-item"><span>Publisher</span><strong style="font-size:.9rem">{{ book.publisher }}</strong></div>{% endif %}
+      {% if book.published_year %}<div class="info-item"><span>Year</span><strong>{{ book.published_year }}</strong></div>{% endif %}
+    </div>
+
+    {% if current_user['role'] == 'student' and not book.archived %}
+    <div class="action-box">
+      {% if my_loan %}
+        {% set due = my_loan['due_date'] %}
+        <div class="flex between center wrap gap-2">
+          <div><b>You have this book.</b><div class="small muted">Issued {{ my_loan['issue_date']|datefmt }} · due {{ due|datefmt }} ({{ conf.LOAN_DAYS }}-day loan)</div></div>
+          <div class="row-actions">
+            {% if my_loan['renewed'] < conf.MAX_RENEWALS %}<a class="btn btn-outline btn-sm" href="{{ url_for('renew', trans_id=my_loan['id']) }}">{{ icon('refresh', 15) }} Renew</a>{% endif %}
+            <a class="btn btn-success btn-sm" href="{{ url_for('return_form', trans_id=my_loan['id']) }}">Return</a>
+          </div>
+        </div>
+      {% elif my_res and my_res.status == 'ready' %}
+        <div class="flex between center wrap gap-2">
+          <div><b>🎉 Reserved for you!</b><div class="small muted">A copy is held until {{ my_res.hold_until|datefmt }}.</div></div>
+          <div class="row-actions">
+            {{ post_button(url_for('borrow_book', book_id=book.id), 'Borrow now', 'btn btn-primary', icon_name='send') }}
+            {{ post_button(url_for('cancel_reservation', rid=my_res.id), 'Cancel', 'btn btn-ghost', 'Cancel your reservation?', '', 'Yes, cancel') }}
+          </div>
+        </div>
+      {% elif my_res %}
+        <div class="flex between center wrap gap-2">
+          <div><b>You are in the waitlist</b><div class="small muted">Position #{{ my_res.position }} · we will email you when it is ready.</div></div>
+          {{ post_button(url_for('cancel_reservation', rid=my_res.id), 'Leave waitlist', 'btn btn-outline btn-sm', 'Leave the waitlist for this book?', '', 'Leave') }}
+        </div>
+      {% elif blockers %}
+        <div class="flex center gap-2">{{ icon('alert', 22) }}<div><b>Cannot borrow right now</b><div class="small muted">{{ blockers }}</div></div></div>
+      {% elif book.free_copies > 0 %}
+        <div class="flex between center wrap gap-2">
+          <div><b>Available to borrow</b><div class="small muted">Keep it for {{ conf.LOAN_DAYS }} days · late fine ₹{{ conf.FINE_PER_DAY }}/day</div></div>
+          {{ post_button(url_for('borrow_book', book_id=book.id), 'Borrow this book', 'btn btn-primary', 'Borrow “' ~ book.title ~ '”? Due in ' ~ conf.LOAN_DAYS ~ ' days.', 'send', 'Borrow', 'primary') }}
+        </div>
+      {% else %}
+        <div class="flex between center wrap gap-2">
+          <div><b>All copies are issued</b><div class="small muted">{{ book.queue_count }} student{{ 's' if book.queue_count != 1 }} waiting. Join the queue and we will hold the next copy for you.</div></div>
+          {{ post_button(url_for('reserve_book', book_id=book.id), 'Join waitlist', 'btn btn-primary', icon_name='bookmark') }}
+        </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if book.description %}
+    <h3 class="mt-3">About this book</h3>
+    <p class="muted mt-1" style="white-space:pre-line">{{ book.description }}</p>
+    {% endif %}
+
+    <!-- Reviews -->
+    <div class="card mt-3" id="reviews">
+      <div class="card-head"><h3>{{ icon('star', 18) }} Ratings &amp; reviews</h3></div>
+      <div class="card-body">
+        {% if reviews %}
+        <div class="rating-summary">
+          <div class="rating-big"><b>{{ book.avg_rating }}</b>{{ stars(book.avg_rating) }}<div class="small muted">{{ book.review_count }} review{{ 's' if book.review_count != 1 }}</div></div>
+          <div class="bars">
+            {% for n in [5, 4, 3, 2, 1] %}
+            <div class="bar-row"><span>{{ n }}★</span><div class="progress"><span style="width: {{ (dist[n] / book.review_count * 100)|round }}%"></span></div><span>{{ dist[n] }}</span></div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        {% if current_user['role'] == 'student' %}
+          {% if can_review %}
+          <form method="post" action="{{ url_for('review_book', book_id=book.id) }}" class="mt-2" style="margin-top:22px;padding-top:18px;border-top:1px solid var(--border)">
+            {{ csrf_field() }}
+            <div class="label">{{ 'Update your review' if my_review else 'Write a review' }}</div>
+            <div class="rating-input" role="radiogroup" aria-label="Rating">
+              {% for n in [5, 4, 3, 2, 1] %}
+              <input type="radio" id="star{{ n }}" name="rating" value="{{ n }}" {{ 'checked' if my_review and my_review['rating'] == n }} required>
+              <label for="star{{ n }}" title="{{ n }} star{{ 's' if n > 1 }}">★</label>
+              {% endfor %}
+            </div>
+            <div class="form-group mt-1"><textarea class="form-control" name="comment" maxlength="1000" placeholder="What did you think? (optional)">{{ my_review['comment'] if my_review and my_review['comment'] }}</textarea></div>
+            <button class="btn btn-primary btn-sm" type="submit">{{ 'Update review' if my_review else 'Submit review' }}</button>
+          </form>
+          {% else %}
+          <p class="small muted" style="margin-top:18px">{{ icon('info', 15) }} You can review this book after you have borrowed it.</p>
+          {% endif %}
+        {% endif %}
+
+        <div style="margin-top:14px">
+          {% for r in reviews %}
+          <div class="review">
+            <span class="avatar">{{ r.name[0]|upper }}</span>
+            <div class="review-body">
+              <div class="flex between center wrap"><b>{{ r.name }}</b><span class="small muted">{{ r.created_at|datefmt }}</span></div>
+              {{ stars(r.rating) }}
+              {% if r.comment %}<p>{{ r.comment }}</p>{% endif %}
+              {% if current_user['role'] == 'admin' or r.user_id == current_user['id'] %}
+                <div class="mt-1">{{ post_button(url_for('delete_review', rid=r.id), 'Delete', 'btn btn-ghost btn-sm', 'Delete this review?', 'trash', 'Delete') }}</div>
+              {% endif %}
+            </div>
+          </div>
+          {% else %}
+          <div class="empty" style="padding:26px"><p>No reviews yet. Be the first to share your thoughts!</p></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if similar %}
+<div class="mt-3">
+  <h2 style="font-size:1.2rem;margin-bottom:14px">More in {{ book.category }}</h2>
+  <div class="books-grid">{% for b in similar %}{{ book_card(b) }}{% endfor %}</div>
+</div>
+{% endif %}
+{% endblock %}

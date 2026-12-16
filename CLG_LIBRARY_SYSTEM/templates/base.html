@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  {% include '_head.html' %}
+  <title>{% block title %}{% endblock %} · {{ app_name }}</title>
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+{% if current_user %}
+<aside class="sidebar" id="sidebar" aria-label="Main navigation">
+  <div class="sidebar-logo">
+    <span class="logo-mark">{{ icon('book', 20) }}</span>
+    <span>{{ app_name }}</span>
+  </div>
+
+  {% set ep = request.endpoint %}
+  <nav class="sidebar-nav">
+    <div class="nav-label">Menu</div>
+    <a href="{{ url_for('index') }}" class="nav-item {{ 'active' if ep == 'index' }}">{{ icon('home') }}<span>Dashboard</span></a>
+    <a href="{{ url_for('books') }}" class="nav-item {{ 'active' if ep in ['books', 'book_detail', 'edit_book'] }}">{{ icon('book') }}<span>Books</span></a>
+
+    {% if current_user['role'] == 'admin' %}
+      <a href="{{ url_for('add_book') }}" class="nav-item {{ 'active' if ep == 'add_book' }}">{{ icon('plus') }}<span>Add Book</span></a>
+      <a href="{{ url_for('issue_book') }}" class="nav-item {{ 'active' if ep == 'issue_book' }}">{{ icon('send') }}<span>Issue Book</span></a>
+      <a href="{{ url_for('transactions') }}" class="nav-item {{ 'active' if ep in ['transactions', 'return_form'] }}">{{ icon('list') }}<span>Transactions</span>
+        {% if nav_badge %}<span class="nav-badge" title="Overdue books">{{ nav_badge }}</span>{% endif %}</a>
+      <a href="{{ url_for('reservations') }}" class="nav-item {{ 'active' if ep == 'reservations' }}">{{ icon('bookmark') }}<span>Reservations</span></a>
+      <a href="{{ url_for('members') }}" class="nav-item {{ 'active' if ep == 'members' }}">{{ icon('users') }}<span>Members</span></a>
+      <div class="nav-label">Admin</div>
+      <a href="{{ url_for('reports') }}" class="nav-item {{ 'active' if ep == 'reports' }}">{{ icon('chart') }}<span>Reports &amp; Export</span></a>
+    {% else %}
+      <a href="{{ url_for('transactions') }}" class="nav-item {{ 'active' if ep in ['transactions', 'return_form'] }}">{{ icon('list') }}<span>My Books</span></a>
+      <a href="{{ url_for('reservations') }}" class="nav-item {{ 'active' if ep == 'reservations' }}">{{ icon('bookmark') }}<span>Reservations</span>
+        {% if nav_badge %}<span class="nav-badge" title="Ready to borrow">{{ nav_badge }}</span>{% endif %}</a>
+    {% endif %}
+
+    <div class="nav-label">Account</div>
+    <a href="{{ url_for('profile', user_id=current_user['id']) }}" class="nav-item {{ 'active' if ep == 'profile' and request.view_args.user_id == current_user['id'] }}">{{ icon('user') }}<span>My Profile</span></a>
+    <a href="{{ url_for('settings') }}" class="nav-item {{ 'active' if ep == 'settings' }}">{{ icon('lock') }}<span>Settings</span></a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <form method="post" action="{{ url_for('logout') }}" data-no-loading>
+      {{ csrf_field() }}
+      <button type="submit" class="nav-item logout">{{ icon('logout') }}<span>Log out</span></button>
+    </form>
+  </div>
+</aside>
+<div class="sidebar-overlay"></div>
+{% endif %}
+
+<div class="main" {% if not current_user %}style="margin-left:0"{% endif %}>
+  <header class="topbar">
+    {% if current_user %}
+      <button class="icon-btn menu-btn" type="button" data-menu-toggle aria-label="Open menu">{{ icon('menu', 20) }}</button>
+      <h1>{% block page_title %}{% endblock %}</h1>
+    {% else %}
+      <h1><a href="{{ url_for('home') }}" style="color:inherit;text-decoration:none">📚 {{ app_name }}</a></h1>
+    {% endif %}
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode" title="Toggle dark mode">
+      <span class="theme-icon-moon">{{ icon('moon', 19) }}</span><span class="theme-icon-sun">{{ icon('sun', 19) }}</span>
+    </button>
+    {% if current_user %}
+    <a class="user-chip" href="{{ url_for('profile', user_id=current_user['id']) }}" title="My profile">
+      <span class="avatar">{{ current_user['name'][0]|upper }}</span>
+      <span class="who"><span class="name">{{ current_user['name'].split()[0] }}</span><br><span class="role">{{ current_user['role'] }}</span></span>
+    </a>
+    {% endif %}
+  </header>
+
+  <main class="content" id="content">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">© {{ today.year }} {{ app_name }} · Library Management System</footer>
+</div>
+
+{% include '_flash.html' %}
+<script src="{{ asset('js/main.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import cover with context %}
+{% block title %}{{ 'Edit book' if editing else 'Add book' }}{% endblock %}
+{% block page_title %}{{ 'Edit book' if editing else 'Add book' }}{% endblock %}
+
+{% block content %}
+<div class="page-head"><div><h2>{{ 'Edit book' if editing else 'Add a new book' }}</h2><p>Fill in the details or auto-fill them from Google Books.</p></div></div>
+
+<div class="card card-pad" style="margin-bottom:20px">
+  <div class="label">{{ icon('zap', 16) }} Auto-fill from Google Books</div>
+  <div class="lookup">
+    <div class="flex gap-1 wrap">
+      <div class="input-wrap" style="flex:1;min-width:220px">{{ icon('search', 18) }}
+        <input id="lookup-q" class="form-control" placeholder="Enter an ISBN or a book title…" autocomplete="off"></div>
+      <button type="button" id="lookup-btn" class="btn btn-primary">Search</button>
+    </div>
+    <div id="lookup-results" class="lookup-results"></div>
+  </div>
+  <div class="form-hint">Needs an internet connection. You can edit everything before saving.</div>
+</div>
+
+<form method="post" class="grid" style="grid-template-columns:minmax(0,1fr) 190px;align-items:start" id="book-form">
+  {{ csrf_field() }}
+  <div class="form-card">
+    <div class="form-group"><label for="title">Title *</label>
+      <input id="title" name="title" class="form-control" value="{{ book.title or '' }}" required maxlength="200"></div>
+    <div class="form-row">
+      <div class="form-group"><label for="author">Author *</label>
+        <input id="author" name="author" class="form-control" value="{{ book.author or '' }}" required maxlength="200"></div>
+      <div class="form-group"><label for="category">Category *</label>
+        <input id="category" name="category" class="form-control" list="cat-list" value="{{ book.category or '' }}" required maxlength="60" placeholder="e.g. Programming">
+        <datalist id="cat-list">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label for="isbn">ISBN</label>
+        <input id="isbn" name="isbn" class="form-control" value="{{ book.isbn or '' }}" maxlength="20" placeholder="10 or 13 digits"></div>
+      <div class="form-group"><label for="total_copies">Total copies *</label>
+        <input id="total_copies" name="total_copies" type="number" min="1" max="1000" class="form-control" value="{{ book.total_copies or 1 }}" required></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label for="publisher">Publisher</label>
+        <input id="publisher" name="publisher" class="form-control" value="{{ book.publisher or '' }}" maxlength="120"></div>
+      <div class="form-group"><label for="published_year">Published year</label>
+        <input id="published_year" name="published_year" type="number" class="form-control" value="{{ book.published_year or '' }}" min="1000" max="{{ today.year + 1 }}"></div>
+    </div>
+    <div class="form-group"><label for="cover_url">Cover image URL</label>
+      <input id="cover_url" name="cover_url" type="url" class="form-control" value="{{ book.cover_url or '' }}" placeholder="https://…" maxlength="500">
+      <div class="form-hint">Optional. Without a cover, a coloured cover with the title is shown.</div></div>
+    <div class="form-group"><label for="description">Description</label>
+      <textarea id="description" name="description" class="form-control" maxlength="2000">{{ book.description or '' }}</textarea></div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ icon('check', 16) }} {{ 'Save changes' if editing else 'Add book' }}</button>
+      <a class="btn btn-outline" href="{{ url_for('book_detail', book_id=book.id) if editing else url_for('books') }}">Cancel</a>
+    </div>
+  </div>
+  <div>
+    <div class="label">Cover preview</div>
+    <div class="cover cover-preview" id="cover-preview" style="--h: {{ ((book.id or 7) * 47) % 360 }}"></div>
+  </div>
+</form>
+<style>@media (max-width: 800px){ #book-form{grid-template-columns:minmax(0,1fr) !important} #book-form .cover-preview{width:110px} }</style>
+{% endblock %}
+
+{% block scripts %}<script src="{{ asset('js/book_form.js') }}" defer></script>{% endblock %}

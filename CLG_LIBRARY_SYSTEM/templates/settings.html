@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="page-head"><div><h2>Account settings</h2><p>Update your details and keep your account secure.</p></div></div>
+<div class="grid grid-2" style="align-items:start">
+  <form class="form-card" method="post" action="{{ url_for('settings_profile') }}">
+    {{ csrf_field() }}
+    <h3 class="mb-2">{{ icon('user', 18) }} Profile</h3>
+    <div class="form-group"><label for="name">Full name</label>
+      <input id="name" name="name" class="form-control" value="{{ current_user['name'] }}" required minlength="2" maxlength="60"></div>
+    <div class="form-group"><label for="email">Email</label>
+      <input id="email" type="email" name="email" class="form-control" value="{{ current_user['email'] }}" required></div>
+    <div class="form-group"><label for="phone">Phone (optional)</label>
+      <input id="phone" name="phone" class="form-control" value="{{ current_user['phone'] or '' }}" maxlength="20" placeholder="+91 98765 43210"></div>
+    <div class="form-group"><label class="check"><input type="checkbox" name="email_reminders" value="1" {{ 'checked' if current_user['email_reminders'] }}>
+      Email me before books are due and when a reserved book is ready</label></div>
+    <button class="btn btn-primary" type="submit">{{ icon('check', 16) }} Save profile</button>
+  </form>
+
+  <form class="form-card" method="post" action="{{ url_for('settings_password') }}">
+    {{ csrf_field() }}
+    <h3 class="mb-2">{{ icon('key', 18) }} Change password</h3>
+    <div class="form-group"><label for="current">Current password</label>
+      <div class="input-wrap">{{ icon('lock', 18) }}<input id="current" type="password" name="current" class="form-control" required autocomplete="current-password"></div></div>
+    <div class="form-group"><label for="password">New password</label>
+      <div class="input-wrap">{{ icon('lock', 18) }}<input id="password" type="password" name="password" class="form-control" required minlength="8" autocomplete="new-password" data-pw-meter="#pwm">
+        <button type="button" class="toggle-pw" aria-label="Show password">{{ icon('eye', 18) }}</button></div>
+      <div class="pw-meter" id="pwm"><span></span></div><div class="form-hint">At least 8 characters with letters and numbers.</div></div>
+    <div class="form-group"><label for="confirm">Confirm new password</label>
+      <div class="input-wrap">{{ icon('lock', 18) }}<input id="confirm" type="password" name="confirm" class="form-control" required autocomplete="new-password"></div></div>
+    <button class="btn btn-primary" type="submit">{{ icon('shield', 16) }} Update password</button>
+  </form>
+</div>
+{% endblock %}

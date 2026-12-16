@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import loan_badge, empty, cover with context %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+{% if default_pw %}
+<div class="alert alert-warning">{{ icon('alert', 20) }}
+  <div><b>Security notice:</b> you are still using the default admin password.
+  <a href="{{ url_for('settings') }}">Change it now</a>.</div></div>
+{% endif %}
+
+<div class="hello">
+  <div>
+    <h2><span data-greeting>Hello</span>, {{ current_user['name'].split()[0] }} 👋</h2>
+    <p>Here is what is happening in your library today.</p>
+  </div>
+  <a href="{{ url_for('issue_book') }}" class="btn">{{ icon('send', 16) }} Issue a book</a>
+</div>
+
+<div class="stats-grid stats-3">
+  <div class="stat-card"><div class="stat-icon indigo">{{ icon('book', 24) }}</div><div class="stat-info"><h3 data-count="{{ stats.books }}">{{ stats.books }}</h3><p>Titles ({{ stats.copies }} copies)</p></div></div>
+  <div class="stat-card"><div class="stat-icon teal">{{ icon('users', 24) }}</div><div class="stat-info"><h3 data-count="{{ stats.members }}">{{ stats.members }}</h3><p>Active members</p></div></div>
+  <div class="stat-card"><div class="stat-icon amber">{{ icon('send', 24) }}</div><div class="stat-info"><h3 data-count="{{ stats.issued }}">{{ stats.issued }}</h3><p>Books issued</p></div></div>
+  <div class="stat-card"><div class="stat-icon red">{{ icon('alert', 24) }}</div><div class="stat-info"><h3 data-count="{{ stats.overdue }}">{{ stats.overdue }}</h3><p>Overdue</p></div></div>
+  <div class="stat-card"><div class="stat-icon pink">{{ icon('bookmark', 24) }}</div><div class="stat-info"><h3 data-count="{{ stats.waiting }}">{{ stats.waiting }}</h3><p>In waitlists</p></div></div>
+  <div class="stat-card"><div class="stat-icon green">{{ icon('wallet', 24) }}</div><div class="stat-info"><h3>{{ stats.fines|money }}</h3><p>Pending fines</p></div></div>
+</div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('activity', 18) }} Borrowing activity · last 6 months</h3></div>
+    <div class="card-body"><div class="chart-box"><canvas id="chart-months"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('chart', 18) }} Books by category</h3></div>
+    <div class="card-body"><div class="chart-box"><canvas id="chart-categories"></canvas></div></div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt-2" style="margin-top:20px">
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('star', 18) }} Most borrowed books</h3></div>
+    <div class="card-body"><div class="chart-box short"><canvas id="chart-top"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('alert', 18) }} Overdue books</h3><a href="{{ url_for('transactions', status='overdue') }}" class="btn btn-outline btn-sm">View all</a></div>
+    <div class="card-body" style="padding-top:8px;padding-bottom:8px">
+      {% for l in overdue %}
+      <div class="loan-item">
+        {{ cover(l.book_id, l.book_title, l.book_author, l.cover_url, 'sm') }}
+        <div class="grow"><div class="t">{{ l.book_title }}</div><div class="cell-sub">{{ l.member_name }} · due {{ l.due_date|datefmt }}</div></div>
+        <div class="text-right"><span class="badge badge-danger">{{ l.days_overdue }}d late</span><div class="cell-sub">{{ l.fine|money }}</div></div>
+      </div>
+      {% else %}
+      {% call empty('check-circle', 'No overdue books', 'Everything is on time. 🎉') %}{% endcall %}
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<section class="analytics" id="analytics" aria-labelledby="an-title">
+  <div class="page-head" style="margin:28px 0 14px">
+    <div><h2 id="an-title">{{ icon('activity', 20) }} Analytics</h2><p>Loans issued in the last {{ an.days }} days</p></div>
+    <div class="chips" role="group" aria-label="Analytics range">
+      {% for r in ranges %}<a class="chip {{ 'active' if r == an.days }}" href="{{ url_for('index', range=r) }}#analytics">{{ r }} days</a>{% endfor %}
+    </div>
+  </div>
+
+  <div class="stats-grid stats-kpi">
+    <div class="stat-card"><div class="stat-icon green">{{ icon('check-circle', 24) }}</div><div class="stat-info"><h3>{{ (an.kpi.on_time_rate ~ '%') if an.kpi.on_time_rate is not none else '—' }}</h3><p>Returned on time</p></div></div>
+    <div class="stat-card"><div class="stat-icon indigo">{{ icon('clock', 24) }}</div><div class="stat-info"><h3>{{ an.kpi.avg_days_kept if an.kpi.avg_days_kept is not none else '—' }}<small class="muted" style="font-size:.8rem"> days</small></h3><p>Avg. time kept</p></div></div>
+    <div class="stat-card"><div class="stat-icon amber">{{ icon('book', 24) }}</div><div class="stat-info"><h3>{{ an.kpi.utilization }}%</h3><p>Copies out right now</p></div></div>
+    <div class="stat-card"><div class="stat-icon teal">{{ icon('refresh', 24) }}</div><div class="stat-info"><h3>{{ (an.kpi.renewal_rate ~ '%') if an.kpi.renewal_rate is not none else '—' }}</h3><p>Loans renewed</p></div></div>
+    <div class="stat-card"><div class="stat-icon pink">{{ icon('users', 24) }}</div><div class="stat-info"><h3>{{ an.kpi.readers }}</h3><p>Active readers · {{ an.kpi.issued }} loans</p></div></div>
+    <div class="stat-card"><div class="stat-icon green">{{ icon('wallet', 24) }}</div><div class="stat-info"><h3>{{ an.kpi.fines_collected|money }}</h3><p>Fines collected</p></div></div>
+  </div>
+
+  <div class="grid grid-3 analytics-charts">
+    <div class="card"><div class="card-head"><h3>{{ icon('calendar', 18) }} Busiest weekdays</h3></div><div class="card-body"><div class="chart-box short"><canvas id="chart-weekday"></canvas></div></div></div>
+    <div class="card"><div class="card-head"><h3>{{ icon('alert', 18) }} Overdue ageing</h3></div><div class="card-body"><div class="chart-box short"><canvas id="chart-ageing"></canvas></div></div></div>
+    <div class="card"><div class="card-head"><h3>{{ icon('wallet', 18) }} Fines · last 6 months</h3></div><div class="card-body"><div class="chart-box short"><canvas id="chart-fines"></canvas></div></div></div>
+    <div class="card"><div class="card-head"><h3>{{ icon('chart', 18) }} Demand by category</h3></div><div class="card-body"><div class="chart-box short"><canvas id="chart-demand"></canvas></div></div></div>
+    <div class="card"><div class="card-head"><h3>{{ icon('refresh', 18) }} Renewal choices</h3></div><div class="card-body"><div class="chart-box short"><canvas id="chart-renew"></canvas></div></div></div>
+    <div class="card"><div class="card-head"><h3>{{ icon('users', 18) }} Top readers</h3></div>
+      <div class="card-body" style="padding-top:8px;padding-bottom:8px">
+        {% for r in an.top_readers %}<div class="loan-item"><span class="avatar">{{ r.name[0]|upper }}</span><div class="grow"><div class="t"><a href="{{ url_for('profile', user_id=r.id) }}" style="color:inherit">{{ r.name }}</a></div></div><span class="badge badge-info">{{ r.c }} loan{{ 's' if r.c != 1 }}</span></div>
+        {% else %}{% call empty('users', 'No loans yet', '') %}{% endcall %}{% endfor %}
+      </div></div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:20px">
+    <div class="card"><div class="card-head"><h3>{{ icon('clock', 18) }} Due in the next 3 days</h3><a href="{{ url_for('transactions', status='issued') }}" class="btn btn-outline btn-sm">All issued</a></div>
+      <div class="card-body" style="padding-top:8px;padding-bottom:8px">
+        {% for l in an.due_soon %}<div class="loan-item">{{ cover(l.book_id, l.book_title, l.book_author, l.cover_url, 'sm') }}<div class="grow"><div class="t">{{ l.book_title }}</div><div class="cell-sub">{{ l.member_name }} · due {{ l.due_date|datefmt }}</div></div><span class="badge badge-warning">{{ 'today' if l.days_left == 0 else l.days_left ~ 'd left' }}</span></div>
+        {% else %}{% call empty('check-circle', 'Nothing due soon', 'No book is due in the next 3 days.') %}{% endcall %}{% endfor %}
+      </div></div>
+    <div class="card"><div class="card-head"><h3>{{ icon('bookmark', 18) }} Most wanted (waitlists)</h3><a href="{{ url_for('reservations') }}" class="btn btn-outline btn-sm">Reservations</a></div>
+      <div class="card-body" style="padding-top:8px;padding-bottom:8px">
+        {% for b in an.most_wanted %}<div class="loan-item"><div class="grow"><div class="t"><a href="{{ url_for('book_detail', book_id=b.id) }}" style="color:inherit">{{ b.title }}</a></div></div><span class="badge badge-warning">{{ b.q }} waiting</span></div>
+        {% else %}{% call empty('bookmark', 'No waitlists', 'Every request was served immediately.') %}{% endcall %}{% endfor %}
+        {% if an.kpi.never_borrowed %}<p class="small muted" style="margin:10px 0 0">{{ an.kpi.never_borrowed }} title{{ 's' if an.kpi.never_borrowed != 1 }} never borrowed yet.</p>{% endif %}
+      </div></div>
+  </div>
+</section>
+
+<div class="table-card" style="margin-top:20px">
+  <div class="card-head"><h3>{{ icon('list', 18) }} Recent transactions</h3><a href="{{ url_for('transactions') }}" class="btn btn-outline btn-sm">View all</a></div>
+  <div class="table-wrap">
+    <table class="table-stack">
+      <thead><tr><th>#</th><th>Member</th><th>Book</th><th>Issued</th><th>Due</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for t in recent %}
+        <tr>
+          <td data-label="#">{{ t.id }}</td>
+          <td data-label="Member">{{ t.member_name }}</td>
+          <td data-label="Book">{{ t.book_title }}</td>
+          <td data-label="Issued">{{ t.issue_date|datefmt }}</td>
+          <td data-label="Due">{{ t.due_date|datefmt }}</td>
+          <td data-label="Status">{% from '_macros.html' import loan_badge with context %}{{ loan_badge(t) }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="text-center muted">No transactions yet</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script id="chart-data" type="application/json">{{ charts|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset('js/chart.umd.min.js') }}" defer></script>
+<script src="{{ asset('js/dashboard.js') }}" defer></script>
+{% endblock %}

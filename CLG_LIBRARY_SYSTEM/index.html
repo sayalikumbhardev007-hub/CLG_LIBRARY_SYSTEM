@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#6366f1">
+<title>College Library · Borrow, renew &amp; reserve books</title>
+<meta name="description" content="College Library Management System: 7-day loans, easy renewals (2 days or 1 week), e-mail reminders, reservations, analytics dashboard and reports.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📚%3C/text%3E%3C/svg%3E">
+<style>
+  /* Single file, no external requests: loads instantly on phones and on GitHub Pages. */
+  :root {
+    --bg: #f6f7fd; --surface: #ffffff; --text: #1e2140; --muted: #646a8c; --border: #e3e6f4;
+    --primary: #6366f1; --primary-dark: #4f46e5; --teal: #14b8a6; --amber: #f59e0b; --pink: #ec4899;
+    --grad: linear-gradient(135deg, #6366f1, #8b5cf6 55%, #ec4899);
+    --shadow: 0 10px 30px rgba(79, 70, 229, .12);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1224; --surface: #181c36; --text: #eceefb; --muted: #a0a6c8; --border: #2a2f52;
+    --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1224; --surface: #181c36; --text: #eceefb; --muted: #a0a6c8; --border: #2a2f52;
+      --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text); line-height: 1.6;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", Arial, sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overflow-x: clip;
+  }
+  a { color: inherit; }
+  .wrap { width: min(1120px, 100% - 32px); margin-inline: auto; }
+
+  /* top bar */
+  .nav { display: flex; align-items: center; gap: 12px; padding: 14px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; font-size: 1.1rem; }
+  .logo { width: 38px; height: 38px; border-radius: 11px; background: var(--grad); display: grid; place-items: center; font-size: 20px; }
+  .nav .sp { flex: 1; }
+  .nav a.link { text-decoration: none; color: var(--muted); font-size: .92rem; padding: 8px 6px; }
+  .nav a.link:hover { color: var(--primary); }
+  .icon-btn { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; font-size: 18px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 24px; border-radius: 12px;
+    font-weight: 600; text-decoration: none; border: 1px solid transparent; cursor: pointer; font-size: 1rem; }
+  .btn-primary { background: var(--grad); color: #fff; box-shadow: 0 8px 22px rgba(99, 102, 241, .4); }
+  .btn-primary:hover { filter: brightness(1.06); }
+  .btn-outline { background: var(--surface); border-color: var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+  .btn[aria-disabled="true"] { opacity: .55; pointer-events: none; }
+  :focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+
+  /* hero */
+  .hero { text-align: center; padding: clamp(36px, 8vw, 84px) 0 clamp(28px, 6vw, 56px); }
+  .pill { display: inline-block; padding: 6px 14px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 14%, transparent);
+    color: var(--primary); font-weight: 600; font-size: .85rem; margin-bottom: 18px; }
+  h1 { font-size: clamp(2rem, 6.2vw, 3.6rem); line-height: 1.12; margin: 0 0 16px; letter-spacing: -.02em; }
+  h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { max-width: 640px; margin: 0 auto 28px; color: var(--muted); font-size: clamp(1rem, 2.6vw, 1.15rem); }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .note { margin: 14px auto 0; font-size: .85rem; color: var(--muted); max-width: 520px; }
+
+  /* rules strip */
+  .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 8px 0 8px; }
+  .rule { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); }
+  .rule b { display: block; font-size: 1.7rem; line-height: 1.2; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .rule span { color: var(--muted); font-size: .9rem; }
+
+  section { padding: clamp(36px, 6vw, 68px) 0 0; }
+  h2 { font-size: clamp(1.5rem, 4vw, 2.1rem); margin: 0 0 8px; text-align: center; }
+  .sub { color: var(--muted); text-align: center; margin: 0 auto 28px; max-width: 600px; }
+
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .feature { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; transition: transform .2s, box-shadow .2s; }
+  .feature:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+  .feature i { font-style: normal; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; font-size: 22px; margin-bottom: 12px; background: color-mix(in srgb, var(--c, #6366f1) 16%, transparent); }
+  .feature h3 { margin: 0 0 6px; font-size: 1.05rem; }
+  .feature p { margin: 0; color: var(--muted); font-size: .93rem; }
+
+  /* mini dashboard preview (pure CSS) */
+  .preview { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: clamp(14px, 3vw, 26px); box-shadow: var(--shadow); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi { background: var(--bg); border-radius: 12px; padding: 12px 14px; }
+  .kpi b { display: block; font-size: 1.35rem; }
+  .kpi span { font-size: .78rem; color: var(--muted); }
+  .bars { display: flex; align-items: flex-end; gap: clamp(6px, 2vw, 16px); height: 150px; padding-top: 8px; }
+  .bars div { flex: 1; border-radius: 8px 8px 0 0; background: var(--grad); min-width: 0; position: relative; }
+  .bars div:nth-child(even) { background: linear-gradient(180deg, var(--teal), #0ea5e9); }
+  .bars small { position: absolute; bottom: -22px; left: 0; right: 0; text-align: center; color: var(--muted); font-size: .7rem; }
+  .bars-wrap { padding-bottom: 24px; }
+
+  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 0; list-style: none; margin: 0; }
+  .steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+  .steps li::before { content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--grad); color: #fff; font-weight: 700; margin-bottom: 10px; }
+  .steps b { display: block; margin-bottom: 4px; }
+  .steps span { color: var(--muted); font-size: .92rem; }
+
+  .band { margin: clamp(40px, 7vw, 76px) 0 0; border-radius: 24px; background: var(--grad); color: #fff; text-align: center; padding: clamp(28px, 6vw, 54px) 20px; }
+  .band h2 { color: #fff; }
+  .band p { margin: 0 auto 20px; max-width: 520px; opacity: .92; }
+  .band .btn { background: #fff; color: var(--primary-dark, #4f46e5); }
+  footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 28px 0 36px; }
+
+  @media (max-width: 560px) { .nav a.link.hide-sm { display: none; } .btn { width: 100%; } .cta { flex-direction: column; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+<script>
+  /* apply saved theme before first paint (no white flash) */
+  try { var t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="#top"><span class="logo" aria-hidden="true">📚</span> College Library</a>
+    <span class="sp"></span>
+    <a class="link hide-sm" href="#features">Features</a>
+    <a class="link hide-sm" href="#how">How it works</a>
+    <button class="icon-btn" id="theme" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">🌓</button>
+  </nav>
+
+  <header class="hero" id="top">
+    <span class="pill">Smart · Simple · Secure</span>
+    <h1>Your college library,<br><span>beautifully organised</span></h1>
+    <p class="lead">Search the catalogue, borrow for 7 days, renew for 2 days or 1 week, and get a friendly e-mail reminder before every due date.</p>
+    <div class="cta">
+      <a class="btn btn-primary" id="open-app" href="#" aria-disabled="true">Open Library App →</a>
+      <a class="btn btn-outline" href="#features">See features</a>
+    </div>
+    <p class="note" id="app-note" hidden>The live app link is not set yet. Open <code>index.html</code> and put your app address in <code>APP_URL</code> (see DEPLOY.md).</p>
+  </header>
+
+  <div class="rules" aria-label="Library rules">
+    <div class="rule"><b>7 days</b><span>Fixed loan period for every book</span></div>
+    <div class="rule"><b>2 days / 1 week</b><span>Renew once, never more than a week</span></div>
+    <div class="rule"><b>3 books</b><span>At a time per student</span></div>
+    <div class="rule"><b>₹2 / day</b><span>Late fine, shown clearly</span></div>
+  </div>
+
+  <section id="features">
+    <h2>Everything a library needs</h2>
+    <p class="sub">Built for students and librarians, on phones, tablets and laptops.</p>
+    <div class="features">
+      <div class="feature" style="--c:#6366f1"><i>🔎</i><h3>Smart search &amp; filters</h3><p>Filter by category and availability, sort by rating or popularity.</p></div>
+      <div class="feature" style="--c:#14b8a6"><i>🔖</i><h3>Reservations &amp; waitlist</h3><p>Book not available? Join the queue; the copy is held for 2 days when it returns.</p></div>
+      <div class="feature" style="--c:#f59e0b"><i>🔄</i><h3>Easy renewals</h3><p>One renewal per book: +2 days or +1 week, from the e-mail link or the website.</p></div>
+      <div class="feature" style="--c:#ec4899"><i>✉️</i><h3>E-mail reminders</h3><p>Automatic mails before the due date, with renew buttons inside.</p></div>
+      <div class="feature" style="--c:#22c55e"><i>📊</i><h3>Analytics dashboard</h3><p>On-time rate, busiest days, overdue ageing, fines, top readers and more.</p></div>
+      <div class="feature" style="--c:#0ea5e9"><i>📄</i><h3>Reports &amp; export</h3><p>CSV and PDF for books, members, transactions, overdue and fines.</p></div>
+      <div class="feature" style="--c:#a855f7"><i>⭐</i><h3>Ratings &amp; reviews</h3><p>Share a review after borrowing and discover similar books.</p></div>
+      <div class="feature" style="--c:#f97316"><i>🌙</i><h3>Dark mode &amp; responsive</h3><p>Looks right on every screen; your theme is remembered.</p></div>
+    </div>
+  </section>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <p class="sub">From shelf to due date in four steps.</p>
+    <ol class="steps">
+      <li><b>Find a book</b><span>Search by title, author, category or ISBN.</span></li>
+      <li><b>Borrow</b><span>The due date is set automatically: issue date + 7 days.</span></li>
+      <li><b>Get reminded</b><span>An e-mail arrives before the due date with <em>Renew 2 days</em> and <em>Renew 1 week</em> buttons.</span></li>
+      <li><b>Renew or return</b><span>Confirm on the website, or return the book on time to avoid fines.</span></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="an">
+    <h2 id="an">Librarian analytics</h2>
+    <p class="sub">A live overview of the library, with 30, 90 and 365-day ranges. (Sample preview.)</p>
+    <div class="preview" role="img" aria-label="Sample analytics dashboard preview">
+      <div class="kpis">
+        <div class="kpi"><b>92%</b><span>Returned on time</span></div>
+        <div class="kpi"><b>5.6 days</b><span>Avg. time kept</span></div>
+        <div class="kpi"><b>38%</b><span>Copies out now</span></div>
+        <div class="kpi"><b>14%</b><span>Loans renewed</span></div>
+      </div>
+      <div class="bars-wrap">
+        <div class="bars" aria-hidden="true">
+          <div style="height:48%"><small>Mon</small></div><div style="height:72%"><small>Tue</small></div>
+          <div style="height:60%"><small>Wed</small></div><div style="height:92%"><small>Thu</small></div>
+          <div style="height:80%"><small>Fri</small></div><div style="height:34%"><small>Sat</small></div>
+          <div style="height:12%"><small>Sun</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="band">
+    <h2>Ready to borrow your next book?</h2>
+    <p>Log in with your college account to browse, borrow and renew.</p>
+    <a class="btn" id="open-app-2" href="#" aria-disabled="true">Open Library App →</a>
+  </div>
+
+  <footer>© <span id="yr">2026</span> College Library · Library Management System</footer>
+</div>
+
+<script>
+  /* ── 1. Where the real (Flask) app is hosted ───────────────────────────────
+     GitHub Pages can only show static pages, so the working app (login, books,
+     renewals, e-mail) runs on a Python host. Paste its address here, e.g.
+        const APP_URL = "https://your-library.onrender.com";                    */
+  const APP_URL = "";
+
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  var links = [document.getElementById('open-app'), document.getElementById('open-app-2')];
+  if (/^https?:\/\//.test(APP_URL)) {
+    links.forEach(function (a) { a.href = APP_URL; a.removeAttribute('aria-disabled'); a.rel = 'noopener'; });
+  } else {
+    document.getElementById('app-note').hidden = false;
+  }
+
+  document.getElementById('theme').addEventListener('click', function () {
+    var el = document.documentElement;
+    var dark = (el.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+    var next = dark ? 'light' : 'dark';
+    el.setAttribute('data-theme', next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

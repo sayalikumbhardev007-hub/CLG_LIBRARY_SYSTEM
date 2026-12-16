@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="error-page">
+  <div>
+    <div class="error-code">{{ code }}</div>
+    <h2 class="mt-1">{{ title }}</h2>
+    <p class="muted mt-1">{{ message }}</p>
+    <div class="flex gap-1 wrap mt-3" style="justify-content:center">
+      <a href="{{ url_for('index') if current_user else url_for('home') }}" class="btn btn-primary">{{ icon('home', 16) }} Go to {{ 'dashboard' if current_user else 'home' }}</a>
+      <a href="javascript:history.back()" class="btn btn-outline" data-no-loader>Go back</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

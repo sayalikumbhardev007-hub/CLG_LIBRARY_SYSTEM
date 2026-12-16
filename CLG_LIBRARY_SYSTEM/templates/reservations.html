@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import empty, cover, post_button with context %}
+{% set is_admin = current_user['role'] == 'admin' %}
+{% block title %}Reservations{% endblock %}
+{% block page_title %}Reservations{% endblock %}
+
+{% block content %}
+<div class="page-head"><div><h2>{{ 'Waitlists' if is_admin else 'My reservations' }}</h2>
+  <p>When a book comes back, the first person in the queue gets it held for {{ conf.HOLD_DAYS }} days.</p></div></div>
+
+<div class="table-card">
+  <div class="table-wrap">
+    <table class="table-stack">
+      <thead><tr><th>Book</th>{% if is_admin %}<th>Member</th>{% endif %}<th>Queue</th><th>Status</th><th>Joined</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td data-label="Book"><a class="mini-book" href="{{ url_for('book_detail', book_id=r.book_id) }}">{{ cover(r.book_id, r.title, r.author, r.cover_url, 'sm') }}<div><div class="t">{{ r.title }}</div><div class="s">{{ r.author }}</div></div></a></td>
+          {% if is_admin %}<td data-label="Member">{{ r.member_name }}</td>{% endif %}
+          <td data-label="Queue">{{ '—' if r.status == 'ready' else '#' ~ r.position }}</td>
+          <td data-label="Status">{% if r.status == 'ready' %}<span class="badge badge-success"><span class="dot"></span>Ready · until {{ r.hold_until|datefmt }}</span>{% else %}<span class="badge badge-warning">Waiting</span>{% endif %}</td>
+          <td data-label="Joined">{{ r.created_at|datefmt }}</td>
+          <td class="actions-cell"><div class="row-actions">
+            {% if r.status == 'ready' and not is_admin %}{{ post_button(url_for('borrow_book', book_id=r.book_id), 'Borrow now', 'btn btn-primary btn-sm', icon_name='send') }}{% endif %}
+            {{ post_button(url_for('cancel_reservation', rid=r.id), 'Cancel', 'btn btn-ghost btn-sm', 'Cancel this reservation?', 'x', 'Yes, cancel') }}
+          </div></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6">{% call empty('bookmark', 'No active reservations', 'Join a waitlist from a book page when all copies are issued.') %}
+          <a class="btn btn-primary btn-sm" href="{{ url_for('books', availability='unavailable') }}">See unavailable books</a>{% endcall %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if history %}
+<div class="table-card" style="margin-top:22px">
+  <div class="card-head"><h3>Recent history</h3></div>
+  <div class="table-wrap"><table class="table-stack">
+    <thead><tr><th>Book</th>{% if is_admin %}<th>Member</th>{% endif %}<th>Outcome</th><th>Date</th></tr></thead>
+    <tbody>{% for h in history %}<tr><td data-label="Book">{{ h.title }}</td>{% if is_admin %}<td data-label="Member">{{ h.member_name }}</td>{% endif %}
+      <td data-label="Outcome"><span class="badge {{ 'badge-success' if h.status == 'fulfilled' else 'badge-muted' }}">{{ h.status }}</span></td><td data-label="Date">{{ h.created_at|datefmt }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

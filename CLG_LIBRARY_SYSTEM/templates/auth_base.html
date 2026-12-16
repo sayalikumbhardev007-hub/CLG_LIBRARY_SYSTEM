@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  {% include '_head.html' %}
+  <title>{% block title %}{% endblock %} · {{ app_name }}</title>
+</head>
+<body>
+<div class="auth-layout">
+  <section class="auth-hero">
+    <a href="{{ url_for('home') }}" class="flex center gap-2" style="color:#fff;text-decoration:none;font-weight:700;font-size:1.2rem">
+      <span class="logo-mark">{{ icon('book', 20) }}</span> {{ app_name }}
+    </a>
+    <div>
+      <h2>Borrow smarter.<br>Read more.</h2>
+      <p>Search the catalogue, reserve popular titles, renew for 2 days or 1 week and never miss a due date again.</p>
+      <ul class="auth-points">
+        <li><span class="pt">{{ icon('search', 18) }}</span> Find any book in seconds</li>
+        <li><span class="pt">{{ icon('bookmark', 18) }}</span> Join the waitlist &amp; get notified</li>
+        <li><span class="pt">{{ icon('mail', 18) }}</span> Friendly due-date email reminders</li>
+      </ul>
+    </div>
+    <p class="small" style="opacity:.6">© {{ today.year }} {{ app_name }}</p>
+  </section>
+
+  <section class="auth-panel">
+    <button class="icon-btn auth-theme" type="button" data-theme-toggle aria-label="Toggle dark mode">
+      <span class="theme-icon-moon">{{ icon('moon', 19) }}</span><span class="theme-icon-sun">{{ icon('sun', 19) }}</span>
+    </button>
+    <div class="auth-box">
+      <a href="{{ url_for('home') }}" class="brand-mini" style="color:inherit;text-decoration:none"><span class="logo-mark">{{ icon('book', 20) }}</span> {{ app_name }}</a>
+      {% block auth_content %}{% endblock %}
+    </div>
+  </section>
+</div>
+{% include '_flash.html' %}
+<script src="{{ asset('js/main.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

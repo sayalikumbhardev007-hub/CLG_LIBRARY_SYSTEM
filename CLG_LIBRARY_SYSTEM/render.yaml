@@ -1,0 +1,45 @@
+# Render Blueprint for the Flask app (the real library system).
+# Render dashboard -> New -> Blueprint -> pick this repo.
+#
+# IMPORTANT: Render's FREE web service has an ephemeral disk. The SQLite database is wiped
+# whenever the service restarts, redeploys or sleeps, so use the free plan for a DEMO only
+# (the demo books/students are re-created automatically). For real data, uncomment the
+# "plan: starter" + "disk" lines below (paid) or use any host with a persistent disk.
+services:
+  - type: web
+    name: college-library
+    runtime: python
+    plan: free
+    # plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --workers 1 --threads 4 --timeout 60
+    healthCheckPath: /login
+    # disk:
+    #   name: library-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_PASSWORD          # generated: read it in Render -> Environment, then change it in Settings
+        generateValue: true
+      - key: CRON_KEY                # for the free uptime pinger (see DEPLOY.md)
+        generateValue: true
+      - key: TZ                      # due dates change at midnight India time, not UTC
+        value: Asia/Kolkata
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: SHOW_RESET_LINK_ON_SCREEN
+        value: "0"
+      - key: SITE_URL                # set to https://<your-service>.onrender.com after the first deploy
+        sync: false
+      - key: LIBRARY_NAME
+        value: College Library
+      - key: SEED_DEMO
+        value: "1"                   # set to 0 for an empty, real library
+      # - key: DATABASE_PATH         # when you attach a disk
+      #   value: /var/data/library.db
+      # - key: MAIL_USERNAME         # Gmail address that sends reminders
+      #   sync: false
+      # - key: MAIL_PASSWORD         # Gmail App Password (16 letters)
+      #   sync: false

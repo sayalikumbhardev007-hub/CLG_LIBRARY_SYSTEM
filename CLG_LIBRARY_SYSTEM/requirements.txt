@@ -1,0 +1,7 @@
+Flask>=3.0,<4.0
+Flask-Mail>=0.10.0
+Flask-Compress>=1.14
+brotli>=1.1
+reportlab>=4.0
+python-dotenv>=1.0
+gunicorn>=22.0

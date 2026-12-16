@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import loan_badge, empty, cover with context %}
+{% block title %}{{ profile_user['name'] }}{% endblock %}
+{% block page_title %}{{ 'My profile' if profile_user['id'] == current_user['id'] else 'Member profile' }}{% endblock %}
+
+{% block content %}
+<div class="profile-grid">
+  <div class="card profile-card">
+    <div class="avatar lg">{{ profile_user['name'][0]|upper }}</div>
+    <h2 style="font-size:1.3rem">{{ profile_user['name'] }}</h2>
+    <p class="muted small">{{ profile_user['email'] }}</p>
+    <div class="mt-1"><span class="badge {{ 'badge-primary' if profile_user['role'] == 'admin' else 'badge-muted' }}">{{ profile_user['role'] }}</span>
+      {% if not profile_user['is_active'] %}<span class="badge badge-danger">Deactivated</span>{% endif %}</div>
+    <div class="small muted mt-2" style="line-height:2">
+      {% if profile_user['phone'] %}{{ icon('smartphone', 14) }} {{ profile_user['phone'] }}<br>{% endif %}
+      {{ icon('calendar', 14) }} Joined {{ profile_user['created_at']|datefmt }}</div>
+    {% if profile_user['role'] == 'student' %}
+    <div class="mini-stats">
+      <div><b>{{ stats.total }}</b><span>Borrowed</span></div>
+      <div><b>{{ stats.active }}</b><span>Now</span></div>
+      <div><b>{{ stats.reviews }}</b><span>Reviews</span></div>
+      <div><b style="color:{{ 'var(--danger)' if stats.fines else 'inherit' }}">{{ stats.fines|money }}</b><span>Fines</span></div>
+    </div>
+    {% endif %}
+    <div class="flex gap-1 wrap mt-2" style="justify-content:center">
+      {% if profile_user['id'] == current_user['id'] %}<a href="{{ url_for('settings') }}" class="btn btn-primary btn-sm">{{ icon('edit', 15) }} Edit profile</a>
+      {% else %}<a href="{{ url_for('members') }}" class="btn btn-outline btn-sm">← Members</a>
+        {% if profile_user['role'] == 'student' %}<a href="{{ url_for('issue_book', user_id=profile_user['id']) }}" class="btn btn-primary btn-sm">{{ icon('send', 15) }} Issue book</a>{% endif %}{% endif %}
+    </div>
+  </div>
+
+  <div class="stack">
+    {% if admin_stats %}
+    <div class="stats-grid" style="margin-bottom:0">
+      <div class="stat-card"><div class="stat-icon indigo">{{ icon('book', 22) }}</div><div class="stat-info"><h3>{{ admin_stats.books }}</h3><p>Titles</p></div></div>
+      <div class="stat-card"><div class="stat-icon teal">{{ icon('users', 22) }}</div><div class="stat-info"><h3>{{ admin_stats.members }}</h3><p>Students</p></div></div>
+      <div class="stat-card"><div class="stat-icon amber">{{ icon('send', 22) }}</div><div class="stat-info"><h3>{{ admin_stats.issued }}</h3><p>Issued now</p></div></div>
+    </div>
+    {% endif %}
+    {% if profile_user['role'] == 'student' or loans %}
+    <div class="table-card">
+      <div class="card-head"><h3>{{ icon('list', 18) }} Borrowing history</h3>{% if profile_user['id'] == current_user['id'] %}<a class="btn btn-outline btn-sm" href="{{ url_for('transactions') }}">Full list</a>{% endif %}</div>
+      <div class="table-wrap">
+        <table class="table-stack">
+          <thead><tr><th>Book</th><th>Issued</th><th>Due</th><th>Returned</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for l in loans %}
+            <tr>
+              <td data-label="Book"><a class="mini-book" href="{{ url_for('book_detail', book_id=l.book_id) }}">{{ cover(l.book_id, l.book_title, l.book_author, l.cover_url, 'sm') }}<div><div class="t">{{ l.book_title }}</div><div class="s">{{ l.book_author }}</div></div></a></td>
+              <td data-label="Issued">{{ l.issue_date|datefmt }}</td>
+              <td data-label="Due">{{ l.due_date|datefmt }}</td>
+              <td data-label="Returned">{{ l.return_date|datefmt }}</td>
+              <td data-label="Status">{{ loan_badge(l) }}{% if l.fine %}<div class="cell-sub">Fine {{ l.fine|money }}</div>{% endif %}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5">{% call empty('book', 'No borrowing history yet') %}{% endcall %}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

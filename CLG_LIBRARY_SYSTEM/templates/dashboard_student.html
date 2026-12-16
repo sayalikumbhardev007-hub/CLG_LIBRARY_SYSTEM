@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import loan_badge, empty, cover, book_card, post_button with context %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+{% for r in reservations if r.status == 'ready' %}
+<div class="alert alert-success">{{ icon('bookmark', 20) }}
+  <div><b>"{{ r.title }}" is ready for you!</b> It is held until {{ r.hold_until|datefmt }}.
+  <a href="{{ url_for('book_detail', book_id=r.book_id) }}">Borrow it now</a></div></div>
+{% endfor %}
+{% if summary.overdue %}
+<div class="alert alert-danger">{{ icon('alert', 20) }}
+  <div><b>You have {{ summary.overdue }} overdue book{{ 's' if summary.overdue > 1 }}.</b> Please return {{ 'them' if summary.overdue > 1 else 'it' }} to stop the fine growing (₹{{ conf.FINE_PER_DAY }}/day per book).</div></div>
+{% elif fines.unpaid %}
+<div class="alert alert-warning">{{ icon('wallet', 20) }}
+  <div>You have a pending fine of <b>{{ fines.unpaid|money }}</b>. Please pay it at the library desk to borrow again.</div></div>
+{% endif %}
+
+<div class="hello">
+  <div>
+    <h2><span data-greeting>Hello</span>, {{ current_user['name'].split()[0] }} 👋</h2>
+    <p>Ready for your next read?</p>
+  </div>
+  <a href="{{ url_for('books') }}" class="btn">{{ icon('search', 16) }} Browse books</a>
+</div>
+
+<div class="stats-grid stats-5">
+  <div class="stat-card"><div class="stat-icon indigo">{{ icon('book', 24) }}</div><div class="stat-info"><h3>{{ summary.active }}<small class="muted" style="font-size:.9rem">/{{ conf.MAX_LOANS }}</small></h3><p>Books with me</p></div></div>
+  <div class="stat-card"><div class="stat-icon amber">{{ icon('clock', 24) }}</div><div class="stat-info"><h3>{{ summary.due_soon }}</h3><p>Due within 3 days</p></div></div>
+  <div class="stat-card"><div class="stat-icon red">{{ icon('alert', 24) }}</div><div class="stat-info"><h3>{{ summary.overdue }}</h3><p>Overdue</p></div></div>
+  <div class="stat-card"><div class="stat-icon green">{{ icon('check-circle', 24) }}</div><div class="stat-info"><h3>{{ summary.read }}</h3><p>Books returned</p></div></div>
+  <div class="stat-card"><div class="stat-icon pink">{{ icon('wallet', 24) }}</div><div class="stat-info"><h3>{{ fines.total|money }}</h3><p>Fines due</p></div></div>
+</div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('book', 18) }} My borrowed books</h3><a href="{{ url_for('transactions') }}" class="btn btn-outline btn-sm">History</a></div>
+    <div class="card-body" style="padding-top:6px;padding-bottom:6px">
+      {% for l in loans %}
+      <div class="loan-item">
+        <a href="{{ url_for('book_detail', book_id=l.book_id) }}">{{ cover(l.book_id, l.book_title, l.book_author, l.cover_url, 'sm') }}</a>
+        <div class="grow">
+          <div class="t"><a href="{{ url_for('book_detail', book_id=l.book_id) }}" style="color:inherit">{{ l.book_title }}</a></div>
+          <div class="cell-sub">Due {{ l.due_date|datefmt }}{% if l.is_overdue %} · fine {{ l.fine|money }}{% endif %}</div>
+          <div class="progress {{ 'late' if l.is_overdue }} mt-1"><span style="width: {{ l.progress }}%"></span></div>
+        </div>
+        <div class="text-right">
+          {{ loan_badge(l) }}
+          <div class="row-actions mt-1">
+            {% if l.can_renew %}<a class="btn btn-outline btn-sm" href="{{ url_for('renew', trans_id=l.id) }}">{{ icon('refresh', 15) }} Renew</a>{% endif %}
+            <a class="btn btn-success btn-sm" href="{{ url_for('return_form', trans_id=l.id) }}">Return</a>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      {% call empty('book', 'No books borrowed', 'Find something interesting in the catalogue.') %}
+        <a href="{{ url_for('books') }}" class="btn btn-primary btn-sm">Browse books</a>{% endcall %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('bookmark', 18) }} My reservations</h3><a href="{{ url_for('reservations') }}" class="btn btn-outline btn-sm">All</a></div>
+    <div class="card-body" style="padding-top:6px;padding-bottom:6px">
+      {% for r in reservations %}
+      <div class="loan-item">
+        {{ cover(r.book_id, r.title, r.author, r.cover_url, 'sm') }}
+        <div class="grow"><div class="t">{{ r.title }}</div>
+          <div class="cell-sub">{% if r.status == 'ready' %}Ready · hold until {{ r.hold_until|datefmt }}{% else %}Position #{{ r.position }} in queue{% endif %}</div></div>
+        <a class="btn btn-outline btn-sm" href="{{ url_for('book_detail', book_id=r.book_id) }}">Open</a>
+      </div>
+      {% else %}
+      {% call empty('bookmark', 'No reservations', 'Join a waitlist when a book is unavailable.') %}{% endcall %}
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% if sstats.returned %}
+<div class="card card-pad" style="margin-top:20px">
+  <h3 style="margin-bottom:12px">{{ icon('activity', 18) }} My reading stats</h3>
+  <div class="mini-stats">
+    <div><b>{{ sstats.on_time_rate }}%</b><span>returned on time</span></div>
+    <div><b>{{ sstats.avg_days_kept }}</b><span>avg. days kept (limit {{ conf.LOAN_DAYS }})</span></div>
+    {% for c in sstats.cats[:3] %}<div><b>{{ c.c }}</b><span>{{ c.category }}</span></div>{% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if recs %}
+<div class="mt-3"><div class="page-head" style="margin-bottom:14px"><div><h2 style="font-size:1.2rem">✨ Recommended for you</h2><p class="small">Based on what you have borrowed before</p></div></div>
+  <div class="books-grid">{% for b in recs %}{{ book_card(b) }}{% endfor %}</div></div>
+{% endif %}
+
+<div class="mt-3"><div class="page-head" style="margin-bottom:14px"><h2 style="font-size:1.2rem">🆕 New arrivals</h2><a href="{{ url_for('books', sort='newest') }}" class="btn btn-outline btn-sm">See all</a></div>
+  <div class="books-grid">{% for b in new_books %}{{ book_card(b) }}{% endfor %}</div></div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{# Reusable UI pieces. Import with:  {% from '_macros.html' import ... with context %} #}
+
+{% macro cover(id, title, author, url, cls='') -%}
+<div class="cover {{ cls }}" style="--h: {{ ((id or 0) * 47) % 360 }}">
+  <div class="cover-fallback">
+    <span class="c-title">{{ title }}</span>
+    <span class="c-author">{{ author }}</span>
+  </div>
+  {% if url %}<img class="cover-img" src="{{ url }}" alt="Cover of {{ title }}" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro stars(value) -%}
+<span class="stars" role="img" aria-label="{{ '%.1f'|format(value or 0) }} out of 5" style="--v: {{ ((value or 0) / 5 * 100)|round(1) }}%">★★★★★</span>
+{%- endmacro %}
+
+{% macro loan_badge(l) -%}
+{% if l.status == 'returned' -%}
+  <span class="badge badge-success">Returned</span>
+{%- elif l.is_overdue -%}
+  <span class="badge badge-danger"><span class="dot"></span>Overdue {{ l.days_overdue }}d</span>
+{%- elif l.days_left is not none and l.days_left <= 3 -%}
+  <span class="badge badge-warning"><span class="dot"></span>Due {{ 'today' if l.days_left == 0 else 'in ' ~ l.days_left ~ 'd' }}</span>
+{%- else -%}
+  <span class="badge badge-info">Issued</span>
+{%- endif %}
+{%- endmacro %}
+
+{% macro availability(b) -%}
+{% if b.free_copies > 0 -%}
+  <span class="badge badge-success"><span class="dot"></span>{{ b.free_copies }} available</span>
+{%- elif b.queue_count -%}
+  <span class="badge badge-warning">Waitlist: {{ b.queue_count }}</span>
+{%- else -%}
+  <span class="badge badge-danger">All issued</span>
+{%- endif %}
+{%- endmacro %}
+
+{% macro book_card(b) -%}
+<a class="book-card" href="{{ url_for('book_detail', book_id=b.id) }}">
+  {% if b.archived %}<span class="badge badge-muted ribbon">Archived</span>{% endif %}
+  {{ cover(b.id, b.title, b.author, b.cover_url) }}
+  <h3>{{ b.title }}</h3>
+  <div class="author">{{ b.author }}</div>
+  <div class="meta">
+    <span class="category-tag">{{ b.category }}</span>
+    {% if b.review_count %}<span class="small nowrap">{{ stars(b.avg_rating) }}</span>{% endif %}
+  </div>
+  <div class="mt-1">{{ availability(b) }}</div>
+</a>
+{%- endmacro %}
+
+{% macro pagination(p) -%}
+{% if p.pages > 1 %}
+<nav class="pagination" aria-label="Pagination">
+  <a class="page-link {{ '' if p.has_prev else 'disabled' }}" href="{{ page_url(p.page - 1) if p.has_prev else '#' }}" aria-label="Previous page">{{ icon('chevron-left', 16) }}</a>
+  {% for n in p.iter_pages() %}
+    {% if n %}<a class="page-link {{ 'active' if n == p.page else '' }}" href="{{ page_url(n) }}" {{ 'aria-current="page"'|safe if n == p.page }}>{{ n }}</a>
+    {% else %}<span class="page-gap">…</span>{% endif %}
+  {% endfor %}
+  <a class="page-link {{ '' if p.has_next else 'disabled' }}" href="{{ page_url(p.page + 1) if p.has_next else '#' }}" aria-label="Next page">{{ icon('chevron-right', 16) }}</a>
+</nav>
+{% endif %}
+{% if p.total %}<div class="page-info">Showing {{ p.first }}–{{ p.last }} of {{ p.total }}</div>{% endif %}
+{%- endmacro %}
+
+{% macro empty(icon_name, title, text='') -%}
+<div class="empty">
+  <div class="empty-icon">{{ icon(icon_name, 30) }}</div>
+  <h3>{{ title }}</h3>
+  {% if text %}<p>{{ text }}</p>{% endif %}
+  {% if caller is defined %}<div class="mt-2">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro post_button(url, label, cls='btn btn-outline btn-sm', confirm='', icon_name='', confirm_label='', tone='') -%}
+<form method="post" action="{{ url }}" class="inline-form"
+      {% if confirm %}data-confirm="{{ confirm }}"{% endif %}
+      {% if confirm_label %}data-confirm-label="{{ confirm_label }}"{% endif %}
+      {% if tone %}data-confirm-tone="{{ tone }}"{% endif %}>
+  {{ csrf_field() }}
+  <button type="submit" class="{{ cls }}">{% if icon_name %}{{ icon(icon_name, 15) }}{% endif %}{{ label }}</button>
+</form>
+{%- endmacro %}

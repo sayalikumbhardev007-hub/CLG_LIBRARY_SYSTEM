@@ -1,0 +1,9 @@
+{% set flashes = get_flashed_messages(with_categories=true) %}
+{% if flashes %}
+<script id="flash-data" type="application/json">{{ flashes|tojson }}</script>
+<noscript>
+  <div style="position:fixed;top:10px;right:10px;z-index:999;max-width:340px">
+    {% for cat, msg in flashes %}<div class="alert alert-{{ cat if cat in ['success','danger','warning','info'] else 'info' }}">{{ msg }}</div>{% endfor %}
+  </div>
+</noscript>
+{% endif %}

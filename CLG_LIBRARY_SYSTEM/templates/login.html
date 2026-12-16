@@ -1,0 +1,27 @@
+{% extends 'auth_base.html' %}
+{% block title %}Log in{% endblock %}
+{% block auth_content %}
+<h2>Welcome back 👋</h2>
+<p>Log in to borrow, renew and manage your books.</p>
+<form method="post" action="{{ url_for('login') }}">
+  {{ csrf_field() }}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="form-group">
+    <label for="email">Email address</label>
+    <div class="input-wrap">{{ icon('mail', 18) }}
+      <input id="email" type="email" name="email" class="form-control" placeholder="you@college.edu" value="{{ email }}" required autofocus autocomplete="email"></div>
+  </div>
+  <div class="form-group">
+    <label for="password">Password</label>
+    <div class="input-wrap">{{ icon('lock', 18) }}
+      <input id="password" type="password" name="password" class="form-control" placeholder="Your password" required autocomplete="current-password">
+      <button type="button" class="toggle-pw" aria-label="Show password">{{ icon('eye', 18) }}</button></div>
+  </div>
+  <div class="flex between center wrap mb-2">
+    <label class="check"><input type="checkbox" name="remember" value="1"> Remember me</label>
+    <a href="{{ url_for('forgot_password') }}" class="small">Forgot password?</a>
+  </div>
+  <button type="submit" class="btn btn-primary btn-block" style="padding:12px">Log in {{ icon('arrow-right', 16) }}</button>
+</form>
+<div class="auth-link">New here? <a href="{{ url_for('register') }}"><b>Create an account</b></a></div>
+{% endblock %}

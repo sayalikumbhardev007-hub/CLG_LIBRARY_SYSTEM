@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import cover, loan_badge with context %}
+{% block title %}Renew book{% endblock %}
+{% block page_title %}Renew book{% endblock %}
+
+{% block content %}
+<div class="page-head"><div><h2>Renew a book</h2><p>Pick how much extra time you need. A book can be renewed <b>once</b>, for at most 1 week.</p></div></div>
+<div class="grid grid-2 renew-grid">
+  <div class="card card-pad">
+    <div class="flex gap-2">
+      <div class="renew-cover">{{ cover(loan.book_id, loan.book_title, loan.book_author, loan.cover_url) }}</div>
+      <div style="min-width:0">
+        <h3>{{ loan.book_title }}</h3><p class="muted small">{{ loan.book_author }}</p>
+        <div class="mt-1">{{ loan_badge(loan) }}</div>
+      </div>
+    </div>
+    <div class="info-list" style="grid-template-columns:1fr 1fr">
+      {% if current_user['role'] == 'admin' %}<div class="info-item" style="grid-column:1/-1"><span>Member</span><strong>{{ loan.member_name }}</strong></div>{% endif %}
+      <div class="info-item"><span>Issued</span><strong>{{ loan.issue_date|datefmt }}</strong></div>
+      <div class="info-item"><span>Due now</span><strong>{{ loan.due_date|datefmt }}</strong></div>
+    </div>
+  </div>
+
+  {% if blocker %}
+  <div class="card card-pad">
+    <div class="alert alert-warning" style="margin:0">{{ icon('alert', 20) }}<div>{{ blocker }}</div></div>
+    <div class="form-actions mt-2">
+      {% if loan.status == 'issued' %}<a class="btn btn-success" href="{{ url_for('return_form', trans_id=loan.id) }}">{{ icon('return', 16) }} Return book</a>{% endif %}
+      <a class="btn btn-outline" href="{{ url_for('transactions') }}">Back</a>
+    </div>
+  </div>
+  {% else %}
+  <form method="post" class="form-card" data-renew-form>
+    {{ csrf_field() }}
+    <fieldset class="renew-options">
+      <legend>Extend by</legend>
+      {% for o in options %}
+      <label class="renew-option">
+        <input type="radio" name="days" value="{{ o.days }}" {{ 'checked' if (preselect == o.days) or (not preselect and loop.first) }} required>
+        <span class="renew-card">
+          <span class="renew-title">{{ o.label }}</span>
+          <span class="renew-sub">New due date <b>{{ o.new_due|datefmt }}</b></span>
+        </span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <p class="form-hint">Not possible if someone is waiting for the book or it is already overdue. Late fine is ₹{{ conf.FINE_PER_DAY }} per day.</p>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ icon('refresh', 16) }} Confirm renewal</button>
+      <a class="btn btn-outline" href="{{ url_for('transactions') }}">Cancel</a>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

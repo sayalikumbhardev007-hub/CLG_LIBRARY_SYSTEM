@@ -1,0 +1,33 @@
+{% extends 'auth_base.html' %}
+{% block title %}Create account{% endblock %}
+{% block auth_content %}
+<h2>Create your account</h2>
+<p>Join the library in under a minute.</p>
+<form method="post" action="{{ url_for('register') }}">
+  {{ csrf_field() }}
+  <div class="form-group">
+    <label for="name">Full name</label>
+    <div class="input-wrap">{{ icon('user', 18) }}
+      <input id="name" name="name" class="form-control" placeholder="Your full name" value="{{ form.name }}" required minlength="2" maxlength="60" autofocus autocomplete="name"></div>
+  </div>
+  <div class="form-group">
+    <label for="email">Email address</label>
+    <div class="input-wrap">{{ icon('mail', 18) }}
+      <input id="email" type="email" name="email" class="form-control" placeholder="you@college.edu" value="{{ form.email }}" required autocomplete="email"></div>
+  </div>
+  <div class="form-group">
+    <label for="password">Password</label>
+    <div class="input-wrap">{{ icon('lock', 18) }}
+      <input id="password" type="password" name="password" class="form-control" placeholder="Min 8 characters, letters + numbers" required minlength="8" autocomplete="new-password" data-pw-meter="#pwm">
+      <button type="button" class="toggle-pw" aria-label="Show password">{{ icon('eye', 18) }}</button></div>
+    <div class="pw-meter" id="pwm"><span></span></div>
+  </div>
+  <div class="form-group">
+    <label for="confirm">Confirm password</label>
+    <div class="input-wrap">{{ icon('lock', 18) }}
+      <input id="confirm" type="password" name="confirm" class="form-control" placeholder="Repeat password" required autocomplete="new-password"></div>
+  </div>
+  <button type="submit" class="btn btn-primary btn-block" style="padding:12px">Create account</button>
+</form>
+<div class="auth-link">Already registered? <a href="{{ url_for('login') }}"><b>Log in</b></a></div>
+{% endblock %}

@@ -1,0 +1,3 @@
+Poppins - SIL Open Font License 1.1 (Indian Type Foundry)
+DejaVu Sans - Bitstream Vera / DejaVu free license (used for PDF exports)
+Chart.js (static/js/chart.umd.min.js) - MIT License

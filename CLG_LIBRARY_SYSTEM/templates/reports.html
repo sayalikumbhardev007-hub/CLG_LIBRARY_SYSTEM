@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import empty, post_button with context %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports &amp; export{% endblock %}
+
+{% block content %}
+<div class="page-head"><div><h2>Reports &amp; export</h2><p>Download data as CSV (Excel) or a printable PDF.</p></div></div>
+
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-icon indigo">{{ icon('book', 24) }}</div><div class="stat-info"><h3>{{ summary.books }}</h3><p>Titles</p></div></div>
+  <div class="stat-card"><div class="stat-icon teal">{{ icon('users', 24) }}</div><div class="stat-info"><h3>{{ summary.members }}</h3><p>Accounts</p></div></div>
+  <div class="stat-card"><div class="stat-icon amber">{{ icon('list', 24) }}</div><div class="stat-info"><h3>{{ summary.loans }}</h3><p>Total loans</p></div></div>
+  <div class="stat-card"><div class="stat-icon red">{{ icon('alert', 24) }}</div><div class="stat-info"><h3>{{ summary.overdue }}</h3><p>Overdue now</p></div></div>
+  <div class="stat-card"><div class="stat-icon green">{{ icon('wallet', 24) }}</div><div class="stat-info"><h3>{{ summary.fines|money }}</h3><p>Pending fines</p></div></div>
+</div>
+
+<div class="grid grid-3">
+  {% for kind, title, desc, ic in [('books', 'Books catalogue', 'All titles with copies, ratings and popularity.', 'book'), ('members', 'Members list', 'Accounts with active loans and unpaid fines.', 'users'), ('overdue', 'Overdue books', 'Everything currently past its due date.', 'alert'), ('fines', 'Pending fines', 'Unpaid fines and fines still growing.', 'wallet')] %}
+  <div class="card card-pad">
+    <div class="flex gap-2 center"><div class="stat-icon indigo" style="width:44px;height:44px">{{ icon(ic, 20) }}</div><div><h3 style="font-size:1rem">{{ title }}</h3><p class="small muted">{{ desc }}</p></div></div>
+    <div class="flex gap-1 mt-2">
+      <a class="btn btn-outline btn-sm" href="{{ url_for('export', kind=kind, fmt='csv') }}" data-no-loader>{{ icon('download', 14) }} CSV</a>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('export', kind=kind, fmt='pdf') }}" data-no-loader>{{ icon('file-text', 14) }} PDF</a>
+    </div>
+  </div>
+  {% endfor %}
+  <div class="card card-pad" style="grid-column: span 2">
+    <h3 style="font-size:1rem" class="mb-2">{{ icon('list', 18) }} Transactions report</h3>
+    <form method="get" data-no-loading>
+      <div class="form-row" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="form-group"><label for="from">Issued from</label><input id="from" type="date" name="from" class="form-control"></div>
+        <div class="form-group"><label for="to">Issued to</label><input id="to" type="date" name="to" class="form-control"></div>
+        <div class="form-group"><label for="status">Status</label><select id="status" name="status" class="form-control">
+          {% for key, label in TX_STATUSES %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="flex gap-1 wrap">
+        <button class="btn btn-outline btn-sm" type="submit" formaction="{{ url_for('export', kind='transactions', fmt='csv') }}">{{ icon('download', 14) }} Download CSV</button>
+        <button class="btn btn-primary btn-sm" type="submit" formaction="{{ url_for('export', kind='transactions', fmt='pdf') }}">{{ icon('file-text', 14) }} Download PDF</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card" style="margin-top:22px">
+  <div class="card-head"><h3>{{ icon('mail', 18) }} Email reminders</h3>
+    {{ post_button(url_for('send_reminders_now'), 'Send reminders now', 'btn btn-primary btn-sm', icon_name='send') }}</div>
+  <div class="card-body">
+    {% if conf.MAIL_ENABLED %}
+      <div class="alert alert-success" style="margin-bottom:12px">{{ icon('check-circle', 18) }}<div>Email is <b>connected</b> ({{ conf.MAIL_SERVER }}). Reminders go out automatically every hour check.</div></div>
+    {% else %}
+      <div class="alert alert-info" style="margin-bottom:12px">{{ icon('info', 18) }}<div><b>Simulation mode.</b> No SMTP account is set, so emails are only recorded in the log below. Add <code>MAIL_USERNAME</code> and <code>MAIL_PASSWORD</code> in the <code>.env</code> file to send real emails (see README).</div></div>
+    {% endif %}
+    <p class="small muted">Students are emailed {{ conf.REMINDER_DAYS_BEFORE }} day(s) before the due date, then every {{ conf.OVERDUE_REMINDER_EVERY }} days while overdue, and when a reserved book becomes available.</p>
+  </div>
+  <div class="table-wrap">
+    <table class="table-stack">
+      <thead><tr><th>When</th><th>To</th><th>Subject</th><th>Type</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for e in emails %}
+        <tr><td data-label="When">{{ e['created_at']|dt }}</td><td data-label="To">{{ e['recipient'] }}</td><td data-label="Subject">{{ e['subject'] }}</td>
+          <td data-label="Type"><span class="badge badge-muted">{{ e['kind'] }}</span></td>
+          <td data-label="Status"><span class="badge {{ {'sent': 'badge-success', 'simulated': 'badge-info', 'failed': 'badge-danger'}[e['status']] }}" {% if e['error'] %}title="{{ e['error'] }}"{% endif %}>{{ e['status'] }}</span></td></tr>
+      {% else %}
+        <tr><td colspan="5">{% call empty('mail', 'No emails yet') %}{% endcall %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

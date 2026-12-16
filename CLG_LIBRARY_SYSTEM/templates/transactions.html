@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import loan_badge, pagination, empty, cover, post_button with context %}
+{% set is_admin = current_user['role'] == 'admin' %}
+{% block title %}{{ 'Transactions' if is_admin else 'My books' }}{% endblock %}
+{% block page_title %}{{ 'Transactions' if is_admin else 'My books' }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>{{ 'All transactions' if is_admin else 'My borrowed books' }}</h2><p>{{ pager.total }} record{{ 's' if pager.total != 1 }}</p></div>
+  <div class="page-actions">
+    {% if is_admin %}
+      <a href="{{ url_for('export', kind='transactions', fmt='csv', status=status, q=q or None) }}" class="btn btn-outline" data-no-loader>{{ icon('download', 16) }} CSV</a>
+      <a href="{{ url_for('export', kind='transactions', fmt='pdf', status=status) }}" class="btn btn-outline" data-no-loader>{{ icon('file-text', 16) }} PDF</a>
+      <a href="{{ url_for('issue_book') }}" class="btn btn-primary">{{ icon('send', 16) }} Issue book</a>
+    {% else %}
+      <a href="{{ url_for('books') }}" class="btn btn-primary">{{ icon('search', 16) }} Browse books</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="filters">
+  <div class="chips">
+    {% for key, label in TX_STATUSES %}<a class="chip {{ 'active' if status == key }}" href="{{ url_for('transactions', status=key, q=q or None) }}">{{ label }}</a>{% endfor %}
+  </div>
+  <form method="get" class="flex gap-1" style="margin-left:auto;flex:1 1 260px;max-width:420px" data-no-loading>
+    <input type="hidden" name="status" value="{{ status }}">
+    <div class="input-wrap" style="flex:1">{{ icon('search', 16) }}<input name="q" class="form-control" value="{{ q }}" placeholder="{{ 'Member or book' if is_admin else 'Search book' }}"></div>
+    <button class="btn btn-primary btn-sm" type="submit">Search</button>
+  </form>
+</div>
+
+<div class="table-card">
+  <div class="table-wrap">
+    <table class="table-stack">
+      <thead><tr><th>Book</th>{% if is_admin %}<th>Member</th>{% endif %}<th>Issued</th><th>Due</th><th>Returned</th><th>Status</th><th>Fine</th><th></th></tr></thead>
+      <tbody>
+      {% for l in loans %}
+        <tr class="{{ 'row-overdue' if l.is_overdue }}">
+          <td data-label="Book"><a class="mini-book" href="{{ url_for('book_detail', book_id=l.book_id) }}">{{ cover(l.book_id, l.book_title, l.book_author, l.cover_url, 'sm') }}<div><div class="t">{{ l.book_title }}</div><div class="s">{{ l.book_author }}</div></div></a></td>
+          {% if is_admin %}<td data-label="Member"><a href="{{ url_for('profile', user_id=l.user_id) }}" style="color:inherit">{{ l.member_name }}</a></td>{% endif %}
+          <td data-label="Issued">{{ l.issue_date|datefmt }}</td>
+          <td data-label="Due">{{ l.due_date|datefmt }}{% if l.renewed %} <span class="badge badge-info" title="Renewed once">↻ +{{ '1w' if l.renewed_days == 7 else l.renewed_days ~ 'd' }}</span>{% endif %}</td>
+          <td data-label="Returned">{{ l.return_date|datefmt }}</td>
+          <td data-label="Status">{{ loan_badge(l) }}</td>
+          <td data-label="Fine">{% if l.fine %}<b style="color:{{ 'var(--danger)' if l.fine_pending else 'var(--success)' }}">{{ l.fine|money }}</b>{% if l.status == 'returned' %}<div class="cell-sub">{{ 'unpaid' if l.fine_pending else 'paid' }}</div>{% endif %}{% else %}—{% endif %}</td>
+          <td class="actions-cell"><div class="row-actions">
+            {% if l.status == 'issued' %}
+              {% if l.can_renew %}<a class="btn btn-outline btn-sm" href="{{ url_for('renew', trans_id=l.id) }}">{{ icon('refresh', 15) }} Renew</a>{% endif %}
+              <a class="btn btn-success btn-sm" href="{{ url_for('return_form', trans_id=l.id) }}">{{ icon('return', 14) }} Return</a>
+            {% elif is_admin and l.fine_pending %}
+              {{ post_button(url_for('fine_paid', trans_id=l.id), 'Mark fine paid', 'btn btn-warning btn-sm', 'Mark the ₹' ~ l.fine ~ ' fine as paid?', 'check', 'Mark paid', 'primary') }}
+            {% endif %}
+          </div></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8">{% call empty('list', 'No records found', 'Nothing matches this filter.') %}{% endcall %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{ pagination(pager) }}
+{% endblock %}

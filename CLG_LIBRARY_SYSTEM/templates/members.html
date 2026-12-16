@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import pagination, empty, post_button with context %}
+{% block title %}Members{% endblock %}
+{% block page_title %}Members{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>Members</h2><p>{{ pager.total }} account{{ 's' if pager.total != 1 }}</p></div>
+  <div class="page-actions"><a href="{{ url_for('export', kind='members', fmt='csv') }}" class="btn btn-outline" data-no-loader>{{ icon('download', 16) }} CSV</a>
+    <a href="{{ url_for('export', kind='members', fmt='pdf') }}" class="btn btn-outline" data-no-loader>{{ icon('file-text', 16) }} PDF</a></div>
+</div>
+
+<form class="filters" method="get" data-no-loading>
+  <div class="field grow"><label for="q">Search</label>
+    <div class="input-wrap">{{ icon('search', 16) }}<input id="q" name="q" class="form-control" value="{{ q }}" placeholder="Name or email"></div></div>
+  <div class="field"><label for="role">Role</label>
+    <select id="role" name="role" class="form-control" data-autosubmit>
+      <option value="">All roles</option><option value="student" {{ 'selected' if role == 'student' }}>Students</option><option value="admin" {{ 'selected' if role == 'admin' }}>Admins</option></select></div>
+  <div class="field"><label for="status">Status</label>
+    <select id="status" name="status" class="form-control" data-autosubmit>
+      <option value="">Any</option><option value="active" {{ 'selected' if status == 'active' }}>Active</option><option value="inactive" {{ 'selected' if status == 'inactive' }}>Deactivated</option></select></div>
+  <button class="btn btn-primary" type="submit">{{ icon('filter', 15) }} Apply</button>
+</form>
+
+<div class="table-card">
+  <div class="table-wrap">
+    <table class="table-stack">
+      <thead><tr><th>Member</th><th>Role</th><th>Books now</th><th>Unpaid fines</th><th>Joined</th><th></th></tr></thead>
+      <tbody>
+      {% for m in members %}
+        <tr>
+          <td data-label="Member"><div class="flex center gap-1" style="text-align:left"><span class="avatar">{{ m['name'][0]|upper }}</span>
+            <div><div class="cell-title"><a href="{{ url_for('profile', user_id=m['id']) }}" style="color:inherit">{{ m['name'] }}</a></div><div class="cell-sub">{{ m['email'] }}</div></div></div></td>
+          <td data-label="Role"><span class="badge {{ 'badge-primary' if m['role'] == 'admin' else 'badge-muted' }}">{{ m['role'] }}</span>
+            {% if not m['is_active'] %}<span class="badge badge-danger">Deactivated</span>{% endif %}</td>
+          <td data-label="Books now">{{ m['active_loans'] }}{% if m['overdue_loans'] %} <span class="badge badge-danger">{{ m['overdue_loans'] }} overdue</span>{% endif %}</td>
+          <td data-label="Unpaid fines">{{ m['unpaid_fines']|money }}</td>
+          <td data-label="Joined">{{ m['created_at']|datefmt }}</td>
+          <td class="actions-cell"><div class="row-actions">
+            <a class="btn btn-outline btn-sm" href="{{ url_for('profile', user_id=m['id']) }}">View</a>
+            {% if m['role'] == 'student' and m['active_loans'] %}{{ post_button(url_for('member_remind', uid=m['id']), 'Remind', 'btn btn-outline btn-sm', icon_name='mail') }}{% endif %}
+            {% if m['id'] != current_user['id'] %}
+              <form method="post" action="{{ url_for('member_role', uid=m['id']) }}" class="inline-form"
+                    data-confirm="Change role of {{ m['name'] }} to {{ 'student' if m['role'] == 'admin' else 'admin' }}?" data-confirm-label="Change" data-confirm-tone="primary">
+                {{ csrf_field() }}<input type="hidden" name="role" value="{{ 'student' if m['role'] == 'admin' else 'admin' }}">
+                <button class="btn btn-ghost btn-sm" type="submit">{{ icon('shield', 15) }}{{ 'Make student' if m['role'] == 'admin' else 'Make admin' }}</button></form>
+              {{ post_button(url_for('member_toggle', uid=m['id']), 'Activate' if not m['is_active'] else 'Deactivate', 'btn btn-ghost btn-sm', ('Deactivate ' ~ m['name'] ~ '? They will not be able to log in.') if m['is_active'] else '', '', 'Deactivate') }}
+            {% endif %}
+          </div></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6">{% call empty('users', 'No members found') %}{% endcall %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{ pagination(pager) }}
+{% endblock %}

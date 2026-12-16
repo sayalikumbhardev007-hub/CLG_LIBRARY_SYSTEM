@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  {% include '_head.html' %}
+  <title>{{ app_name }} · Library Management System</title>
+</head>
+<body>
+<nav class="landing-nav">
+  <a href="{{ url_for('home') }}" class="brand"><span class="logo-mark">{{ icon('book', 20) }}</span> {{ app_name }}</a>
+  <div class="links">
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode">
+      <span class="theme-icon-moon">{{ icon('moon', 19) }}</span><span class="theme-icon-sun">{{ icon('sun', 19) }}</span></button>
+    <a href="{{ url_for('login') }}" class="btn btn-outline hide-sm">Log in</a>
+    <a href="{{ url_for('register') }}" class="btn btn-primary">Get started</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <span class="pill">{{ icon('zap', 15) }} Smart · Simple · Secure</span>
+  <h1>Your college library,<br><span>beautifully organised</span></h1>
+  <p class="lead">Search thousands of titles, reserve popular books, renew for 2 days or 1 week and get friendly reminders before a due date.</p>
+  <div class="cta">
+    <a href="{{ url_for('register') }}" class="btn btn-primary" style="padding:13px 28px">Create free account {{ icon('arrow-right', 16) }}</a>
+    <a href="{{ url_for('login') }}" class="btn btn-outline" style="padding:13px 28px">I already have an account</a>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat"><b data-count="{{ stats.books }}">{{ stats.books }}</b><span>Books</span></div>
+    <div class="hero-stat"><b data-count="{{ stats.members }}">{{ stats.members }}</b><span>Members</span></div>
+    <div class="hero-stat"><b data-count="{{ stats.loans }}">{{ stats.loans }}</b><span>Books borrowed</span></div>
+  </div>
+</header>
+
+<section class="section">
+  <h2>Everything a library needs</h2>
+  <p class="sub">Built for students and librarians, on phones, tablets and desktops.</p>
+  <div class="features">
+    <div class="feature"><div class="stat-icon indigo">{{ icon('search', 22) }}</div><h3>Smart search &amp; filters</h3><p>Filter by category and availability, sort by rating or popularity.</p></div>
+    <div class="feature"><div class="stat-icon teal">{{ icon('bookmark', 22) }}</div><h3>Reservations &amp; waitlist</h3><p>Copy not available? Join the queue and we hold it for you when it returns.</p></div>
+    <div class="feature"><div class="stat-icon amber">{{ icon('refresh', 22) }}</div><h3>Easy renewals</h3><p>Every book is due in 7 days. Need more time? Renew once for 2 days or 1 week, from the e-mail or the website.</p></div>
+    <div class="feature"><div class="stat-icon pink">{{ icon('mail', 22) }}</div><h3>Email reminders</h3><p>Automatic mails before the due date and when a reserved book is ready.</p></div>
+    <div class="feature"><div class="stat-icon green">{{ icon('star', 22) }}</div><h3>Ratings &amp; reviews</h3><p>Read what others think and share your own review after borrowing.</p></div>
+    <div class="feature"><div class="stat-icon red">{{ icon('wallet', 22) }}</div><h3>Due dates &amp; fines</h3><p>Transparent late fines, overdue badges and clear balances.</p></div>
+    <div class="feature"><div class="stat-icon indigo">{{ icon('chart', 22) }}</div><h3>Reports &amp; charts</h3><p>Librarian dashboard with charts, plus CSV and PDF exports.</p></div>
+    <div class="feature"><div class="stat-icon teal">{{ icon('moon', 22) }}</div><h3>Dark mode</h3><p>Easy on the eyes late at night. Your choice is remembered.</p></div>
+  </div>
+</section>
+
+<div class="cta-band">
+  <h2>Ready to start reading?</h2>
+  <p>Create your account and borrow your first book today.</p>
+  <a href="{{ url_for('register') }}" class="btn">Join now {{ icon('arrow-right', 16) }}</a>
+</div>
+<footer class="site-footer">© {{ today.year }} {{ app_name }}</footer>
+{% include '_flash.html' %}
+<script src="{{ asset('js/main.js') }}" defer></script>
+</body>
+</html>

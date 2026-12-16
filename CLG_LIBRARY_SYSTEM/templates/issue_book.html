@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import empty with context %}
+{% block title %}Issue book{% endblock %}
+{% block page_title %}Issue book{% endblock %}
+
+{% block content %}
+<div class="page-head"><div><h2>Issue a book</h2><p>Due date is fixed: {{ conf.LOAN_DAYS }} days after issue · max {{ conf.MAX_LOANS }} books per member · fine ₹{{ conf.FINE_PER_DAY }}/day</p></div></div>
+<form method="post" class="form-card" style="max-width:620px">
+  {{ csrf_field() }}
+  <div class="form-group"><label for="user_id">Member</label>
+    <select id="user_id" name="user_id" class="form-control" required>
+      <option value="">Select a member…</option>
+      {% for m in members %}<option value="{{ m['id'] }}" {{ 'selected' if sel_user == m['id'] }}>{{ m['name'] }} ({{ m['email'] }})</option>{% endfor %}
+    </select></div>
+  <div class="form-group"><label for="book_id">Book</label>
+    <select id="book_id" name="book_id" class="form-control" required>
+      <option value="">Select a book…</option>
+      {% for b in books %}<option value="{{ b['id'] }}" {{ 'selected' if sel_book == b['id'] }}>{{ b['title'] }} — {{ b['author'] }} ({{ b['available_copies'] }} on shelf)</option>{% endfor %}
+    </select>
+    <div class="form-hint">Copies held for waitlisted students can only be issued to them.</div></div>
+  <div class="info-list" style="grid-template-columns:1fr 1fr;margin:0 0 18px">
+    <div class="info-item"><span>Issue date</span><strong>{{ today.strftime('%d %b %Y') }}</strong></div>
+    <div class="info-item"><span>Due date (auto)</span><strong>{{ (today + timedelta(days=conf.LOAN_DAYS)).strftime('%d %b %Y') }}</strong></div>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{{ icon('send', 16) }} Issue book</button>
+    <a class="btn btn-outline" href="{{ url_for('transactions') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

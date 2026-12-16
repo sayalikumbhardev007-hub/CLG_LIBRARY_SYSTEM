@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import cover, loan_badge with context %}
+{% block title %}Return book{% endblock %}
+{% block page_title %}Return book{% endblock %}
+
+{% block content %}
+<div class="page-head"><div><h2>Return a book</h2><p>Confirm the return and tell us why.</p></div></div>
+<div class="grid grid-2" style="align-items:start;max-width:900px">
+  <div class="card card-pad">
+    <div class="flex gap-2">
+      <div style="width:90px;flex-shrink:0">{{ cover(loan.book_id, loan.book_title, loan.book_author, loan.cover_url) }}</div>
+      <div style="min-width:0">
+        <h3>{{ loan.book_title }}</h3><p class="muted small">{{ loan.book_author }}</p>
+        <div class="mt-1">{{ loan_badge(loan) }}</div>
+      </div>
+    </div>
+    <div class="info-list" style="grid-template-columns:1fr 1fr">
+      {% if current_user['role'] == 'admin' %}<div class="info-item" style="grid-column:1/-1"><span>Member</span><strong>{{ loan.member_name }}</strong></div>{% endif %}
+      <div class="info-item"><span>Issued</span><strong>{{ loan.issue_date|datefmt }}</strong></div>
+      <div class="info-item"><span>Due</span><strong>{{ loan.due_date|datefmt }}</strong></div>
+    </div>
+    {% if loan.is_overdue %}
+    <div class="alert alert-danger" style="margin:0">{{ icon('alert', 20) }}<div><b>Late fine: {{ loan.fine|money }}</b><br>{{ loan.days_overdue }} day{{ 's' if loan.days_overdue != 1 }} × ₹{{ conf.FINE_PER_DAY }}. Please pay it at the library desk.</div></div>
+    {% else %}
+    <div class="alert alert-success" style="margin:0">{{ icon('check-circle', 20) }}<div>Returned on time. No fine to pay.</div></div>
+    {% endif %}
+  </div>
+
+  <form method="post" class="form-card">
+    {{ csrf_field() }}
+    <div class="form-group"><label for="reason">Reason for return *</label>
+      <select id="reason" name="reason" class="form-control" required>
+        <option value="">Select a reason…</option>
+        {% for r in ['Completed reading', 'No longer needed', 'Returning before due date', 'Book damaged', 'Other'] %}<option>{{ r }}</option>{% endfor %}
+      </select></div>
+    <div class="form-group"><label>Return date</label><input class="form-control" value="{{ today.strftime('%d %b %Y') }}" disabled>
+      <div class="form-hint">Set automatically to today.</div></div>
+    <div class="form-actions">
+      <button class="btn btn-success" type="submit">{{ icon('check', 16) }} Confirm return</button>
+      <a class="btn btn-outline" href="{{ url_for('transactions') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
